@@ -1,84 +1,94 @@
 <p align="center">
-  <img src="assets/logos/claude-logo.svg" alt="Claude Logo" width="64" height="64" />
-  &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="assets/logos/blender-logo.svg" alt="Blender Logo" width="64" height="64" />
+  <img src="assets/hero-banner.svg" alt="Claude × Blender: Single-Prompt 3D Character Creation via MCP" width="100%" />
 </p>
-
-<h1 align="center">Claude + Blender: Single-Prompt 3D Character Creation Guide</h1>
 
 <p align="center">
-  A complete, practical guide and starter repository for connecting <strong>Claude</strong> (Claude Desktop or Claude Code) to <strong>Blender</strong> via the <strong>Model Context Protocol (MCP)</strong>—and generating complete, studio-lit, textured, and rigged <strong>3D characters from a single prompt</strong>.
+  <a href="https://www.blender.org/"><img src="https://img.shields.io/badge/Blender-3.6%20%7C%204.0%20%7C%204.2%2B-F5792A?style=for-the-badge&logo=blender&logoColor=white" alt="Blender Versions" /></a>
+  <a href="https://claude.ai/"><img src="https://img.shields.io/badge/Claude-Desktop%20%26%20Code-D97757?style=for-the-badge&logo=claude&logoColor=white" alt="Claude Desktop and Code" /></a>
+  <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/Protocol-MCP-22D3EE?style=for-the-badge" alt="Model Context Protocol" /></a>
+  <a href="https://ghost-1705.github.io/claude-blender-3d-characters/"><img src="https://img.shields.io/badge/Interactive-3D%20Prompt%20Studio-10B981?style=for-the-badge" alt="Interactive 3D Prompt Studio" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748B?style=for-the-badge" alt="MIT License" /></a>
+</p>
+
+<p align="center">
+  <strong>Turn a single natural-language prompt into a textured, rigged, studio-lit 3D character inside Blender.</strong><br />
+  Connect <strong>Claude</strong> to <strong>Blender</strong> via the Model Context Protocol (MCP) in under 3 minutes—with zero boilerplate scripts to manage by hand.
+</p>
+
+<p align="center">
+  <a href="#-interactive-3d-prompt-studio">Interactive Studio</a> •
+  <a href="#-how-one-prompt-becomes-a-3d-character">How It Works</a> •
+  <a href="#-3-minute-quick-start">Quick Start</a> •
+  <a href="#-single-prompt-3d-character-workflows">Single-Prompt Workflows</a> •
+  <a href="#-repository-structure">Repo Map</a>
 </p>
 
 ---
 
-## Table of Contents
+## ✨ Interactive 3D Prompt Studio
 
-- [How It Works (Architecture)](#-how-it-works-architecture)
-- [Prerequisites](#-prerequisites)
-- [Quick Start: Connect Claude to Blender](#-quick-start-connect-claude-to-blender)
-  - [Step 1: Install `uv` (Python Package Runner)](#step-1-install-uv-python-package-runner)
-  - [Step 2: Install & Enable the Blender MCP Addon](#step-2-install--enable-the-blender-mcp-addon)
-  - [Step 3: Connect Claude Desktop or Claude Code](#step-3-connect-claude-desktop-or-claude-code)
-  - [Step 4: Verify the Connection](#step-4-verify-the-connection)
-- [Creating 3D Characters with a Single Prompt](#-creating-3d-characters-with-a-single-prompt)
-  - [Method A: 100% Local Procedural `bpy` (Free, No API Keys)](#method-a-100-local-procedural-bpy-free-no-api-keys)
-  - [Method B: AI Mesh Generation + Blender Auto-Stage (Hyper3D Rodin / Hunyuan3D)](#method-b-ai-mesh-generation--blender-auto-stage-hyper3d-rodin--hunyuan3d)
-- [Repository Structure](#-repository-structure)
-- [Included Scripts & Utilities](#-included-scripts--utilities)
-- [Troubleshooting](#-troubleshooting)
-- [Credits & License](#-credits--license)
+This repository includes a **zero-dependency interactive 3D Character Studio** ([docs/index.html](docs/index.html)) featuring:
+- **Live 3D Viewport Preview** — Drag to orbit 360° around **Atlas-Bot**, **Sir Pip (Chibi Knight)**, or **Steampunk Owl**; switch between **Material Preview**, **Wireframe**, and **X-Ray + Armature Rig** modes.
+- **Custom Single-Prompt Builder** — Tweak character height, colors, pipeline mode, and rigging options to generate a ready-to-paste Claude prompt with one click.
+- **MCP Pipeline Simulator** — Step through the live `get_scene_info()` → `execute_blender_code()` → `get_viewport_screenshot()` loop.
+
+> [!TIP]
+> **Try it live or locally:**
+> - **GitHub Pages:** Enable **Settings → Pages → Deploy from `main` / `/docs`** to host it at `https://ghost-1705.github.io/claude-blender-3d-characters/`.
+> - **Local Browser:** Run `python3 -m http.server -d docs 8080` and open `http://localhost:8080`.
 
 ---
 
-## 🔌 How It Works (Architecture)
+## 🧠 How One Prompt Becomes a 3D Character
 
-Connecting Claude to Blender relies on the open-source **`mcp-for-blender`** (formerly `blender-mcp`) bridge built on Anthropic's **Model Context Protocol (MCP)**:
+Using [`ahujasid/mcp-for-blender`](https://github.com/ahujasid/mcp-for-blender), Claude doesn't just generate static Python code—it **controls your live Blender session** and **visually inspects** its own output:
 
-```
-┌─────────────────────────┐       stdio / JSON-RPC       ┌─────────────────────────┐
-│     Claude Client       │ ◄──────────────────────────► │   MCP Server (Python)   │
-│ (Claude Desktop / Code) │                              │   `uvx mcp-for-blender` │
-└─────────────────────────┘                              └────────────┬────────────┘
-                                                                      │
-                                                            TCP Socket (localhost:9876)
-                                                                      │
-                                                                      ▼
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│                                   Blender 3D                                     │
-│  ┌────────────────────────────────────┐    ┌──────────────────────────────────┐  │
-│  │  Blender MCP Addon (`addon.py`)    │ ─► │  Blender Python API (`bpy`)      │  │
-│  │  - Listens on port 9876            │    │  - Meshes, Modifiers, PBR Shaders│  │
-│  │  - Captures scene state & viewport │    │  - Armatures, Rigging, Lighting  │  │
-│  └────────────────────────────────────┘    └──────────────────────────────────┘  │
-└──────────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    U(["🧑 Your Single Prompt"]) --> C["🤖 Claude<br/>(Desktop or Code)"]
+    C <-->|"stdio / JSON-RPC"| M["🔌 MCP Server<br/>uvx mcp-for-blender"]
+    M <-->|"TCP 127.0.0.1:9876"| A["🧩 Blender Addon<br/>addon.py"]
+    A -->|"Main-thread bpy"| B["🟠 Blender 3D<br/>Meshes · PBR · Rig · Lights"]
+    B -->|"Viewport PNG"| A
 ```
 
-1. **You** write a single natural-language prompt in Claude describing the 3D character you want.
-2. **Claude** breaks down the character into geometry, materials, rigging, lighting, and camera framing, then calls MCP tools (`execute_blender_code`, `get_scene_info`, `get_viewport_screenshot`, or 3D generation tools).
-3. **The MCP Server** (`uvx mcp-for-blender`) forwards those tool calls over a local TCP socket (`127.0.0.1:9876`) to Blender.
-4. **The Blender Addon** executes `bpy` commands inside your live Blender session, updates the 3D viewport in real time, and returns screenshots/results so Claude can inspect and refine its own work.
+### The Visual Self-Correction Loop
 
-> Deep dive: See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant Claude
+    participant Blender as Blender (via MCP :9876)
+
+    User->>Claude: "Build Atlas-Bot: PBR armor, rig, 3-point stage"
+    Claude->>Blender: get_scene_info()
+    Blender-->>Claude: Blender version + current objects
+    Claude->>Blender: execute_blender_code(build mesh, shaders, armature, camera)
+    Blender-->>Claude: Success (stdout + hierarchy)
+    Claude->>Blender: get_viewport_screenshot()
+    Blender-->>Claude: Material Preview PNG
+    Note over Claude: Inspects silhouette, grounding (Z=0), and lighting
+    Claude->>Blender: execute_blender_code(polish pass if needed)
+    Claude-->>User: Ready! Character staged & verified in Blender
+```
+
+> Deep dive: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ---
 
-## 📋 Prerequisites
+## ⚡ 3-Minute Quick Start
 
-| Requirement | Recommended Version | Notes |
+| Requirement | Recommended | Why |
 |---|---|---|
-| **Blender** | 3.6 LTS, 4.0+, or 4.2+ | [blender.org/download](https://www.blender.org/download/) |
-| **Claude Client** | Claude Desktop **or** Claude Code CLI | Supports MCP servers |
-| **Python / `uv`** | `uv` (latest) | Provides `uvx` to run `mcp-for-blender` cleanly |
-| **OS** | Windows 10/11, macOS, or Linux | All three supported |
+| **Blender** | `3.6 LTS`, `4.0+`, or `4.2+` | Runs the live 3D scene & `addon.py` |
+| **Claude Client** | Claude Desktop **or** Claude Code CLI | Sends MCP tool calls |
+| **`uv` / `uvx`** | Latest | Launches `mcp-for-blender` in one command |
 
----
+### 1. Install `uv` & the Blender MCP Addon
 
-## 🚀 Quick Start: Connect Claude to Blender
-
-### Step 1: Install `uv` (Python Package Runner)
-
-`uvx` launches the MCP server in an isolated environment automatically without polluting your system Python.
+<details>
+<summary><strong>Step 1 — Install <code>uv</code> (macOS, Linux, or Windows)</strong></summary>
 
 **macOS / Linux:**
 ```bash
@@ -90,36 +100,29 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-Verify installation (restart your terminal first):
+Verify in a fresh terminal:
 ```bash
 uvx --version
 ```
 
----
+</details>
 
-### Step 2: Install & Enable the Blender MCP Addon
+<details>
+<summary><strong>Step 2 — Install &amp; Start the Blender MCP Addon</strong></summary>
 
-1. Download `addon.py` from the official repository: [github.com/ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender).
-2. Open **Blender**.
-3. Go to **Edit → Preferences → Add-ons**.
-4. Click **Install...** (top-right dropdown in Blender 4.2+: **Install from Disk...**) and select `addon.py`.
-5. Search for **`MCP`** and check the box next to **Interface: MCP for Blender** (or **Blender MCP**) to enable it.
-6. In the **3D Viewport**, press **`N`** to open the right-hand sidebar.
-7. Click the **BlenderMCP** / **MCP** tab and press **Connect to MCP server** (or **Start MCP Server**).
-   - Leave Blender open! It is now listening on `localhost:9876`.
+1. Download `addon.py` from [`ahujasid/mcp-for-blender`](https://github.com/ahujasid/mcp-for-blender).
+2. Open **Blender → Edit → Preferences → Add-ons → Install...** (in Blender 4.2+, **Install from Disk...**) and select `addon.py`.
+3. Enable **MCP for Blender**.
+4. In the **3D Viewport**, press **`N`** → open the **BlenderMCP / MCP** tab → click **Connect to MCP server** (starts `127.0.0.1:9876`).
 
----
+</details>
 
-### Step 3: Connect Claude Desktop or Claude Code
+### 2. Connect Claude (Choose Desktop or CLI)
 
-#### Option 1: Claude Desktop
+<details open>
+<summary><strong>Option A — Claude Desktop (<code>claude_desktop_config.json</code>)</strong></summary>
 
-Open your Claude Desktop configuration file:
-- **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
-- **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
-- **Linux (unofficial/community wrappers):** `~/.config/Claude/claude_desktop_config.json`
-
-Add the `blender` MCP server (also available in [configs/claude_desktop_config.json](configs/claude_desktop_config.json)):
+Add this to your config ([configs/claude_desktop_config.json](configs/claude_desktop_config.json)) and **fully quit & reopen** Claude Desktop:
 
 ```json
 {
@@ -132,104 +135,105 @@ Add the `blender` MCP server (also available in [configs/claude_desktop_config.j
 }
 ```
 
-> **Windows tip:** If `uvx` is not found by Claude Desktop, use the full path to `uvx.exe` (find it via `where uvx` in PowerShell). See [configs/claude_desktop_config.windows.json](configs/claude_desktop_config.windows.json).
+| OS | Config Location |
+|---|---|
+| **macOS** | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+| **Windows** | `%APPDATA%\Claude\claude_desktop_config.json` (see [Windows note](configs/claude_desktop_config.windows.json)) |
+| **Linux** | `~/.config/Claude/claude_desktop_config.json` |
 
-**Completely quit and reopen Claude Desktop** (check your system tray/menu bar to ensure it didn't just minimize).
+</details>
 
-#### Option 2: Claude Code (Terminal CLI)
-
-Run [configs/claude_code_setup.sh](configs/claude_code_setup.sh) or execute:
+<details>
+<summary><strong>Option B — Claude Code CLI (One Command)</strong></summary>
 
 ```bash
 claude mcp add blender -- uvx mcp-for-blender
-```
-
-Verify Claude Code sees the server:
-```bash
 claude mcp list
 ```
 
+Or run the included setup helper: [configs/claude_code_setup.sh](configs/claude_code_setup.sh).
+
+</details>
+
+### 3. Verify the Bridge
+
+Run the included health check while Blender's MCP server is active:
+
+```bash
+python3 scripts/verify_connection.py
+```
+
+Then ask Claude:
+> *"Inspect the Blender scene, remove the default cube, and place a metallic cyan sphere at the origin."*
+
+> Full OS-by-OS instructions: [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md)
+
 ---
 
-### Step 4: Verify the Connection
+## 🎨 Single-Prompt 3D Character Workflows
 
-1. Make sure Blender's MCP server is running in the `N`-panel sidebar.
-2. Optionally run the local socket health check from this repo:
-   ```bash
-   python3 scripts/verify_connection.py
-   ```
-3. In Claude, send a test prompt:
-   > *"Inspect the current Blender scene, delete the default cube, and create a metallic cyan sphere at the origin."*
-4. Claude will ask for permission to call the Blender MCP tool—approve it and watch Blender update live!
+Pick the pipeline that matches your character style:
 
-> Full OS-specific walkthrough: [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md)
-
----
-
-## 🎨 Creating 3D Characters with a Single Prompt
-
-There are **two ways** to create a 3D character in Blender with a single prompt to Claude. Choose the one that fits your goals:
-
-| Feature | Method A: Procedural `bpy` | Method B: AI Mesh + `bpy` Polish |
+| Capability | Method A: Procedural `bpy` | Method B: AI Mesh + `bpy` Polish |
 |---|---|---|
-| **External API Keys** | None (100% free & local) | Requires Hyper3D Rodin or Hunyuan3D key/local server |
-| **Visual Style** | Stylized, chibi, robots, low-poly, geometric | Organic, detailed sculpts, complex clothing/creatures |
-| **Editability** | Clean parametric meshes, modifiers, rigs | Dense triangulated/retopologized mesh + auto-stage |
-| **Speed** | ~10–30 seconds | ~1–3 minutes (cloud/GPU generation) |
+| **Cost / API Keys** | **100% Free & Local** (no extra keys) | Requires Hyper3D Rodin or Hunyuan3D |
+| **Best For** | Robots, chibi heroes, stylized mascots, low-poly NPCs | Organic creatures, sculpted cloth, realistic fantasy assets |
+| **Output Structure** | Clean parametric meshes, modifiers, named bones | High-detail textured mesh + normalized `Z = 0` stage |
+| **Generation Time** | ~10–30 seconds | ~1–3 minutes |
 
----
+### Method A: 100% Local Procedural `bpy` (Copy & Paste)
 
-### Method A: 100% Local Procedural `bpy` (Free, No API Keys)
-
-Because Claude can write and execute arbitrary `bpy` (Blender Python) scripts, a **well-structured single prompt** causes Claude to build the entire character hierarchy, assign PBR Principled BSDF materials, apply Subdivision/Mirror modifiers, attach a simple Armature rig, set up 3-point studio lighting, and frame a render camera—all in one shot.
-
-**Copy & paste this single prompt into Claude:**
+<details open>
+<summary><strong>Single Prompt — Build "Atlas-Bot" (Mesh + PBR + Armature + Studio Stage)</strong></summary>
 
 ```text
-Clear the default scene in Blender, then build a complete stylized 3D character from scratch using bpy: a friendly retro-futuristic helper robot ("Atlas-Bot").
+Clear the default scene in Blender, then build a complete stylized 3D character from scratch using bpy: a friendly retro-futuristic helper robot ("AtlasBot"), facing -Y and standing cleanly on Z = 0 at ~1.6m tall.
 
 Requirements:
 1. Anatomy & Hierarchy:
-   - Organize everything under a collection named "AtlasBot_Character" and parent all body parts to a root Empty at (0, 0, 0).
-   - Rounded pill torso with a glowing chest core screen, beveled visor head with two expressive glowing cyan eyes and twin antenna ears, articulated shoulder spheres, cylindrical upper/lower arms with claw hands, hip pelvis, and sturdy rounded boots resting exactly on Z = 0.
-   - Use Subdivision Surface and Bevel modifiers so silhouettes are smooth and clean.
-2. PBR Materials:
-   - Matte ceramic off-white armor, brushed dark gunmetal joints, anodized orange shoulder accents, glossy dark visor glass, and emissive cyan eyes/chest core.
+   - Organize everything under collection "AtlasBot_Character" parented to Root Empty "AtlasBot_Root" at (0, 0, 0).
+   - Rounded pill torso with glowing chest core, beveled visor head with glowing cyan eyes and twin antennas, articulated shoulder spheres, cylindrical arms/hands, hip pelvis, and boots resting flush on Z = 0.
+   - Apply Subdivision Surface (levels=2) and Bevel modifiers for clean silhouettes.
+2. PBR Materials (Blender 4.x safe Principled BSDF):
+   - Ceramic off-white armor, brushed dark gunmetal joints, anodized orange shoulder accents, glossy dark visor glass, and emissive cyan eyes/chest core.
 3. Basic Armature:
-   - Create a simple rig ("AtlasBot_Rig") with Root, Spine, Head, LeftArm, RightArm, LeftLeg, and RightLeg bones posed in a natural friendly idle stance.
-4. Studio Stage & Render Setup:
-   - Add a curved studio backdrop plane, 3-point area lighting (warm key, cool fill, crisp rim), and a camera framed at 3/4 front view.
-   - Switch viewport shading to Material Preview and take a viewport screenshot so you can verify the proportions and fix any clipping.
+   - Create "AtlasBot_Rig" with Root, Spine, Head, Arm.L, Arm.R, Leg.L, and Leg.R bones.
+4. Studio Stage & Self-Check:
+   - Add a studio backdrop, 3-point area lighting (warm Key, cool Fill, crisp Rim), and a 3/4 portrait camera.
+   - Switch viewport shading to Material Preview, call get_viewport_screenshot(), and fix any clipping or floating parts.
 ```
 
-> Want to see the exact kind of clean Python code this workflow produces? Run or inspect [scripts/examples/stylized_bot_character.py](scripts/examples/stylized_bot_character.py) directly inside Blender's Scripting tab or via `blender --background --python scripts/examples/stylized_bot_character.py`.
+Want to inspect or run the exact `bpy` code offline? Check [scripts/examples/stylized_bot_character.py](scripts/examples/stylized_bot_character.py).
 
-More single-prompt examples:
-- [prompts/single-prompt-procedural-robot.md](prompts/single-prompt-procedural-robot.md)
-- [prompts/single-prompt-stylized-knight.md](prompts/single-prompt-stylized-knight.md)
-- [prompts/prompt-templates.md](prompts/prompt-templates.md)
+</details>
 
----
+### Method B: AI Mesh Generation + Auto-Stage (Hyper3D Rodin / Hunyuan3D)
 
-### Method B: AI Mesh Generation + Blender Auto-Stage (Hyper3D Rodin / Hunyuan3D)
+<details>
+<summary><strong>Single Prompt — Generate Organic Character + Auto-Ground &amp; Light</strong></summary>
 
-If you want highly organic creatures, detailed fantasy armor, or realistic clothing from a single prompt, enable **Hyper3D Rodin** or **Tencent Hunyuan3D** inside the Blender MCP addon sidebar (`N`-panel → MCP tab).
-
-**Copy & paste this single prompt into Claude:**
+Enable **Hyper3D Rodin** or **Tencent Hunyuan3D** in Blender's `N`-panel MCP tab, then paste:
 
 ```text
 Create a game-ready stylized 3D character in Blender from a single pipeline:
 
-1. Use the configured 3D AI generator (Hyper3D Rodin or Hunyuan3D) via MCP to generate a 3D character with this prompt:
-   "Stylized heroic forest ranger fox character wearing a hooded emerald cloak, leather satchel, and boots, T-pose/A-pose, clean topology, PBR textures, game-ready character asset."
-2. Once imported into Blender, run a bpy cleanup & staging script:
-   - Remove the default cube/light if present and rename the imported character mesh to "ForestRanger_Character".
-   - Set origin to geometry, align the bounding box bottom strictly to Z = 0, center X/Y at (0, 0), and scale the character to exactly 1.85 meters tall.
-   - Add a 3-point studio lighting setup, a neutral dark-gray studio floor, and a 3/4 portrait camera.
-   - Switch the 3D viewport to Material Preview mode and capture a viewport screenshot to confirm textures and silhouette look clean.
+1. Use Hyper3D Rodin (or Hunyuan3D) via MCP to generate:
+   "A stylized heroic forest ranger fox character wearing an emerald hooded cloak, leather satchel, and boots, A-pose, clean topology, PBR textures, game-ready character asset."
+2. Run a bpy normalization & studio staging pass:
+   - Place the imported mesh in collection "ForestRanger_Character", orient facing -Y, center X/Y at (0, 0), snap lowest vertex to Z = 0, and scale uniformly to 1.85 meters tall.
+   - Add 3-point studio lighting, a neutral dark floor, and a 3/4 portrait camera.
+   - Switch to Material Preview, capture a viewport screenshot, and verify textures and proportions.
 ```
 
-> Learn how to engineer single-prompt character specs in [docs/SINGLE_PROMPT_WORKFLOW.md](docs/SINGLE_PROMPT_WORKFLOW.md).
+</details>
+
+### More Prompts & Templates
+
+- [prompts/system-prompt-character-artist.md](prompts/system-prompt-character-artist.md) — Drop into **Claude Project Instructions** for consistent Blender 4.x character output
+- [prompts/single-prompt-stylized-knight.md](prompts/single-prompt-stylized-knight.md) — Chibi Knight (`Sir Pip`) with helmet plume, sword, shield, and cape
+- [prompts/single-prompt-procedural-robot.md](prompts/single-prompt-procedural-robot.md) — Retro helper robot (`AtlasBot`)
+- [prompts/single-prompt-ai-mesh-character.md](prompts/single-prompt-ai-mesh-character.md) — AI mesh generation + `bpy` normalization
+- [prompts/prompt-templates.md](prompts/prompt-templates.md) — Fill-in-the-blank blueprints for any character
 
 ---
 
@@ -237,10 +241,11 @@ Create a game-ready stylized 3D character in Blender from a single pipeline:
 
 ```text
 claude-blender-3d-characters/
-├── README.md                                  # You are here
+├── README.md                                  # Visual guide, Mermaid diagrams & quick start
 ├── LICENSE                                    # MIT License
 ├── .gitignore                                 # Ignore rules for Python & Blender artifacts
 ├── assets/
+│   ├── hero-banner.svg                        # Animated README hero banner
 │   └── logos/
 │       ├── claude-logo.svg                    # Claude vector icon (#D97757)
 │       ├── blender-logo.svg                   # Blender vector icon (#F5792A)
@@ -250,6 +255,7 @@ claude-blender-3d-characters/
 │   ├── claude_desktop_config.windows.json     # Windows MCP config reference
 │   └── claude_code_setup.sh                   # Automated Claude Code MCP registration
 ├── docs/
+│   ├── index.html                             # Interactive 3D Character Preview & Prompt Studio
 │   ├── ARCHITECTURE.md                        # Deep dive: Claude ↔ MCP ↔ Blender socket flow
 │   ├── SETUP_GUIDE.md                         # Step-by-step Windows / macOS / Linux guide
 │   ├── SINGLE_PROMPT_WORKFLOW.md              # Prompt engineering for 3D character creation
@@ -269,26 +275,24 @@ claude-blender-3d-characters/
 
 ---
 
-## 🛠 Included Scripts & Utilities
+## 🩺 Troubleshooting Cheat Sheet
 
-- **[scripts/verify_connection.py](scripts/verify_connection.py)**: Checks whether the Blender MCP addon is listening on `127.0.0.1:9876` and responds to a `get_scene_info` ping.
-- **[scripts/setup_character_stage.py](scripts/setup_character_stage.py)**: Reusable `bpy` helper that normalizes any selected character to `Z = 0`, scales it to human/stylized height, and builds a 3-point studio lighting stage + camera.
-- **[scripts/examples/stylized_bot_character.py](scripts/examples/stylized_bot_character.py)**: A complete, runnable `bpy` character generator script showing the exact structure Claude produces when generating a procedural character from a single prompt.
+<details>
+<summary><strong>Quick Fixes for Common Issues</strong> (full guide in <code>docs/TROUBLESHOOTING.md</code>)</summary>
 
----
+| Symptom | Fix |
+|---|---|
+| `spawn uvx ENOENT` in Claude Desktop | GUI apps often miss shell `PATH`. Use the full path (`which uvx` / `where.exe uvx`) inside `claude_desktop_config.json`. |
+| `ConnectionRefusedError` on port `9876` | Open Blender → press `N` in 3D Viewport → **MCP** tab → click **Start / Connect MCP Server**. |
+| `KeyError: 'Specular'` in Blender 4.x | Use [prompts/system-prompt-character-artist.md](prompts/system-prompt-character-artist.md) so `Principled BSDF` sockets are guarded across 3.x/4.x. |
+| Overlapping or floating limbs | Tell Claude: *"Take a viewport screenshot and fix any clipping or floating parts."* |
 
-## 🩺 Troubleshooting
-
-Quick fixes for the most common issues (full guide in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)):
-
-- **`spawn uvx ENOENT` in Claude Desktop:** `uvx` isn't on the GUI app's `PATH`. Use the absolute path to `uvx` (e.g., `/Users/<you>/.local/bin/uvx` on macOS or `C:\Users\<you>\.local\bin\uvx.exe` on Windows) in `claude_desktop_config.json`.
-- **Connection refused on port `9876`:** Open Blender → Press `N` in 3D Viewport → **MCP** tab → click **Start / Connect MCP Server**.
-- **Claude creates overlapping parts:** Ask Claude to *"take a viewport screenshot and fix any clipping or floating parts"*—the MCP vision loop lets Claude inspect its own 3D output!
+</details>
 
 ---
 
 ## 🙏 Credits & License
 
-- Built around the open-source **[ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender)** project and Anthropic's **[Model Context Protocol](https://modelcontextprotocol.io/)**.
+- Built around the open-source **[`ahujasid/mcp-for-blender`](https://github.com/ahujasid/mcp-for-blender)** bridge and Anthropic's **[Model Context Protocol](https://modelcontextprotocol.io/)**.
 - Brand marks in [assets/logos/](assets/logos/README.md) are used solely to represent compatibility with **Claude** (Anthropic) and **Blender** (Blender Foundation).
 - Licensed under the [MIT License](LICENSE).
