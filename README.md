@@ -1,6 +1,14 @@
-# Claude + Blender: Single-Prompt 3D Character Creation Guide
+<p align="center">
+  <img src="assets/logos/claude-logo.svg" alt="Claude Logo" width="64" height="64" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="assets/logos/blender-logo.svg" alt="Blender Logo" width="64" height="64" />
+</p>
 
-A complete, practical guide and starter repository for connecting **Claude** (Claude Desktop or Claude Code) to **Blender** via the **Model Context Protocol (MCP)**—and generating complete, studio-lit, textured, and rigged **3D characters from a single prompt**.
+<h1 align="center">Claude + Blender: Single-Prompt 3D Character Creation Guide</h1>
+
+<p align="center">
+  A complete, practical guide and starter repository for connecting <strong>Claude</strong> (Claude Desktop or Claude Code) to <strong>Blender</strong> via the <strong>Model Context Protocol (MCP)</strong>—and generating complete, studio-lit, textured, and rigged <strong>3D characters from a single prompt</strong>.
+</p>
 
 ---
 
@@ -232,6 +240,11 @@ claude-blender-3d-characters/
 ├── README.md                                  # You are here
 ├── LICENSE                                    # MIT License
 ├── .gitignore                                 # Ignore rules for Python & Blender artifacts
+├── assets/
+│   └── logos/
+│       ├── claude-logo.svg                    # Claude vector icon (#D97757)
+│       ├── blender-logo.svg                   # Blender vector icon (#F5792A)
+│       └── README.md                          # Brand & trademark attribution notes
 ├── configs/
 │   ├── claude_desktop_config.json             # Standard MCP config (macOS / Linux)
 │   ├── claude_desktop_config.windows.json     # Windows MCP config reference
@@ -277,4 +290,5 @@ Quick fixes for the most common issues (full guide in [docs/TROUBLESHOOTING.md](
 ## 🙏 Credits & License
 
 - Built around the open-source **[ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender)** project and Anthropic's **[Model Context Protocol](https://modelcontextprotocol.io/)**.
+- Brand marks in [assets/logos/](assets/logos/README.md) are used solely to represent compatibility with **Claude** (Anthropic) and **Blender** (Blender Foundation).
 - Licensed under the [MIT License](LICENSE).
