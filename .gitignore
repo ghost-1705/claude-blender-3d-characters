@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.uv/
+
+# Blender backups & temp files
+*.blend1
+*.blend2
+*.blend@
+*.bphys
+/renders/
+*.png
+*.exr
+*.glb
+*.fbx
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
