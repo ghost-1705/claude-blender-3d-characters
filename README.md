@@ -229,6 +229,7 @@ Create a game-ready stylized 3D character in Blender from a single pipeline:
 
 ### More Prompts & Templates
 
+- [skill.md](skill.md) — Drop-in AI Agent Skill file (`blender-3d-character-creator`) for Claude / Antigravity workflows
 - [prompts/system-prompt-character-artist.md](prompts/system-prompt-character-artist.md) — Drop into **Claude Project Instructions** for consistent Blender 4.x character output
 - [prompts/single-prompt-stylized-knight.md](prompts/single-prompt-stylized-knight.md) — Chibi Knight (`Sir Pip`) with helmet plume, sword, shield, and cape
 - [prompts/single-prompt-procedural-robot.md](prompts/single-prompt-procedural-robot.md) — Retro helper robot (`AtlasBot`)
@@ -242,6 +243,7 @@ Create a game-ready stylized 3D character in Blender from a single pipeline:
 ```text
 claude-blender-3d-characters/
 ├── README.md                                  # Visual guide, Mermaid diagrams & quick start
+├── skill.md                                   # Reusable AI agent skill for Blender 3D characters
 ├── LICENSE                                    # MIT License
 ├── .gitignore                                 # Ignore rules for Python & Blender artifacts
 ├── assets/
